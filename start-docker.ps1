@@ -5,7 +5,7 @@ param(
 
 $envFile = Join-Path $PSScriptRoot ".env.local"
 if (-not (Test-Path -LiteralPath $envFile)) {
-  throw "Missing .env.local. Add your InsForge public URL and anonymous key before starting Docker."
+  throw "Missing .env.local. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY before starting Docker."
 }
 
 $env:MERGESPACE_PORT = $Port

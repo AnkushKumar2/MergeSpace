@@ -14,7 +14,8 @@ export function useSpamGuard(minMs = 1000) {
   useEffect(() => { startedAt.current = performance.now() }, [])
   return {
     trapProps: {
-      name: "fax_number_confirm", type: "text", value: trap, tabIndex: -1, autoComplete: "off", "aria-hidden": true,
+      name: "hp_ref_token", type: "text", value: trap, tabIndex: -1, autoComplete: "off", "aria-hidden": true,
+      "data-lpignore": "true", "data-1p-ignore": "true", "data-form-type": "other",
       className: "hp-field", onChange: (event) => setTrap(event.target.value)
     },
     isBot: () => trap !== "" || performance.now() - startedAt.current < minMs
