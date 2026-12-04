@@ -1,16 +1,20 @@
-import { createClient } from "@insforge/sdk"
+// Backend connection layer. The file keeps its old name so the rest of the app did not need to change,
+// but it now talks to Supabase (Postgres + Auth + Realtime) instead of InsForge.
+import { createClient } from "@supabase/supabase-js"
+import { getRoom } from "./realtime"
 
-const baseUrl = import.meta.env.VITE_INSFORGE_BASE_URL || import.meta.env.NEXT_PUBLIC_INSFORGE_URL
-const anonKey = import.meta.env.VITE_INSFORGE_ANON_KEY || import.meta.env.NEXT_PUBLIC_INSFORGE_ANON_KEY
+const url = import.meta.env.VITE_SUPABASE_URL
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
-export const insforgeConfigured = Boolean(baseUrl && anonKey)
-export const insforge = insforgeConfigured ? createClient({ baseUrl, anonKey }) : null
+export const backendConfigured = Boolean(url && anonKey)
+export const insforgeConfigured = backendConfigured // old name, still imported by App.jsx
+export const supabase = backendConfigured ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
 
 function requireClient() {
-  if (!insforge) {
-    throw new Error("InsForge is not configured. Add VITE_INSFORGE_BASE_URL and VITE_INSFORGE_ANON_KEY to .env.local.")
+  if (!supabase) {
+    throw new Error("The backend is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local.")
   }
-  return insforge
+  return supabase
 }
 
 function unwrap(result) {
@@ -18,45 +22,65 @@ function unwrap(result) {
   return result.data
 }
 
+// Attach the public.profiles row so the app can read user.profile.name like before.
+async function withProfile(user) {
+  if (!user) return null
+  let profile = null
+  try {
+    const result = await requireClient().from("profiles").select("id, name, avatar_url").eq("id", user.id).maybeSingle()
+    profile = result.data || null
+  } catch { /* the profile is optional; the app falls back to the email name */ }
+  const metaName = user.user_metadata?.name || user.user_metadata?.full_name
+  return { ...user, profile: profile || (metaName ? { name: metaName } : {}) }
+}
+
 export async function getCurrentUser() {
   const client = requireClient()
-  const result = await client.auth.getCurrentUser()
-  if (result.error) {
-    const message = result.error.message || ""
-    if (result.error.status === 401 || message.toLowerCase().includes("refresh token")) return null
-    throw result.error
+  const { data, error } = await client.auth.getSession()
+  if (error) {
+    const message = (error.message || "").toLowerCase()
+    if (error.status === 401 || message.includes("refresh token") || message.includes("jwt")) return null
+    throw error
   }
-  return result.data?.user || null
+  return withProfile(data.session?.user)
 }
 
 export async function signUp({ name, email, password }) {
   const client = requireClient()
-  return unwrap(await client.auth.signUp({ name, email, password, redirectTo: window.location.origin }))
+  const { data, error } = await client.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.origin } })
+  if (error) throw error
+  // Supabase hides "already registered" by returning a user with no identities.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new Error("An account with this email already exists. Log in instead.")
+  }
+  if (!data.session) return { requireEmailVerification: true, user: data.user }
+  return { user: await withProfile(data.user) }
 }
 
 export async function signIn({ email, password }) {
   const client = requireClient()
-  return unwrap(await client.auth.signInWithPassword({ email, password }))
+  const data = unwrap(await client.auth.signInWithPassword({ email, password }))
+  return { user: await withProfile(data.user) }
 }
 
 export async function signInWithProvider(provider) {
   const client = requireClient()
-  return unwrap(await client.auth.signInWithOAuth(provider, {
-    redirectTo: window.location.origin,
-    additionalParams: provider === "google" ? { prompt: "select_account" } : undefined,
+  return unwrap(await client.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: window.location.origin, queryParams: provider === "google" ? { prompt: "select_account" } : undefined },
   }))
 }
 
 export async function requestEmailCode(email) {
   const client = requireClient()
-  return unwrap(await client.auth.signInWithOtp({ email }))
+  unwrap(await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin } }))
+  return { message: "Check your email for the sign-in code." }
 }
 
 export async function verifyEmailCode(email, code) {
   const client = requireClient()
-  // InsForge expects `otp`; passing `code` leaves the value empty and produces
-  // the misleading "OTP required" response.
-  return unwrap(await client.auth.verifyOtp({ email, otp: code }))
+  const data = unwrap(await client.auth.verifyOtp({ email, token: code, type: "email" }))
+  return { user: await withProfile(data.user) }
 }
 
 export async function signOut() {
@@ -70,30 +94,28 @@ export async function updateProfile(profile) {
   const { id, name, color } = profile
   if (!id) throw new Error("Your profile could not be identified. Please sign in again.")
   const changes = { name, avatar_url: color, updated_at: new Date().toISOString() }
-  // OAuth users created before the profile trigger existed do not yet have a
-  // public.profiles row. `maybeSingle` makes that normal case explicit.
-  const existing = unwrap(await client.database.from("profiles").select("id").eq("id", id).maybeSingle())
-  if (existing) return unwrap(await client.database.from("profiles").update(changes).eq("id", id).select().single())
-  return unwrap(await client.database.from("profiles").insert([{ id, ...changes }]).select().single())
+  const existing = unwrap(await client.from("profiles").select("id").eq("id", id).maybeSingle())
+  if (existing) return unwrap(await client.from("profiles").update(changes).eq("id", id).select().single())
+  return unwrap(await client.from("profiles").insert([{ id, ...changes }]).select().single())
 }
 
 export async function ensureProfileExists({ id, name, email }) {
   const client = requireClient()
   if (!id) return
-  const existing = unwrap(await client.database.from("profiles").select("id").eq("id", id).maybeSingle())
+  const existing = unwrap(await client.from("profiles").select("id").eq("id", id).maybeSingle())
   if (existing) return existing
   const displayName = name || email?.split("@")[0] || "Member"
-  return unwrap(await client.database.from("profiles").insert([{ id, name: displayName }]).select().single())
+  return unwrap(await client.from("profiles").insert([{ id, name: displayName }]).select().single())
 }
 
 export async function listWorkspaces() {
   const client = requireClient()
-  return unwrap(await client.database.from("workspaces").select().order("created_at", { ascending: false })) || []
+  return unwrap(await client.from("workspaces").select().order("created_at", { ascending: false })) || []
 }
 
 export async function createWorkspace({ name, description, color }) {
   const client = requireClient()
-  const created = unwrap(await client.database.rpc("create_workspace", {
+  const created = unwrap(await client.rpc("create_workspace", {
     workspace_name: name,
     workspace_description: description,
     workspace_color: color,
@@ -103,40 +125,40 @@ export async function createWorkspace({ name, description, color }) {
 
 export async function deleteWorkspace(workspaceId) {
   const client = requireClient()
-  return unwrap(await client.database.from("workspaces").delete().eq("id", workspaceId))
+  return unwrap(await client.from("workspaces").delete().eq("id", workspaceId))
 }
 
 export async function updateWorkspace(workspaceId, changes) {
   const client = requireClient()
-  return unwrap(await client.database.from("workspaces").update({ ...changes, updated_at: new Date().toISOString() }).eq("id", workspaceId).select().single())
+  return unwrap(await client.from("workspaces").update({ ...changes, updated_at: new Date().toISOString() }).eq("id", workspaceId).select().single())
 }
 
 export async function listFiles(workspaceId) {
   const client = requireClient()
-  return unwrap(await client.database.from("files").select().eq("workspace_id", workspaceId).order("created_at", { ascending: true })) || []
+  return unwrap(await client.from("files").select().eq("workspace_id", workspaceId).order("created_at", { ascending: true })) || []
 }
 
 export async function saveFile(file) {
   const client = requireClient()
-  return unwrap(await client.database.from("files").update({ name: file.name, language: file.language, content: file.content, updated_at: new Date().toISOString() }).eq("id", file.id).select().single())
+  return unwrap(await client.from("files").update({ name: file.name, language: file.language, content: file.content, updated_at: new Date().toISOString() }).eq("id", file.id).select().single())
 }
 
 export async function createFile(file) {
   const client = requireClient()
-  return unwrap(await client.database.from("files").insert([file]).select().single())
+  return unwrap(await client.from("files").insert([file]).select().single())
 }
 
 export async function deleteFile(fileId) {
   const client = requireClient()
-  return unwrap(await client.database.from("files").delete().eq("id", fileId))
+  return unwrap(await client.from("files").delete().eq("id", fileId))
 }
 
 export async function listMembers(workspaceId) {
   const client = requireClient()
-  const memberships = unwrap(await client.database.from("workspace_members").select().eq("workspace_id", workspaceId).order("created_at", { ascending: true })) || []
+  const memberships = unwrap(await client.from("workspace_members").select().eq("workspace_id", workspaceId).order("created_at", { ascending: true })) || []
   const userIds = memberships.map((member) => member.user_id)
   if (!userIds.length) return []
-  const profiles = unwrap(await client.database.from("profiles").select("id, name, avatar_url").in("id", userIds)) || []
+  const profiles = unwrap(await client.from("profiles").select("id, name, avatar_url").in("id", userIds)) || []
   return memberships.map((member) => ({ ...member, profile: profiles.find((profile) => profile.id === member.user_id) }))
 }
 
@@ -144,7 +166,7 @@ export async function inviteMember({ workspaceId, email, role, invitedBy }) {
   const client = requireClient()
   const recipientEmail = email.trim().toLowerCase()
   if (!recipientEmail) throw new Error("Enter the collaborator's email address.")
-  const result = unwrap(await client.database.rpc("send_workspace_invitation", {
+  const result = unwrap(await client.rpc("send_workspace_invitation", {
     p_workspace_id: workspaceId,
     p_email: recipientEmail,
     p_role: role || "editor",
@@ -163,107 +185,66 @@ export async function inviteMember({ workspaceId, email, role, invitedBy }) {
 
 export async function listInvitations(workspaceId) {
   const client = requireClient()
-  return unwrap(await client.database.from("invitations").select().eq("workspace_id", workspaceId).order("created_at", { ascending: false })) || []
+  return unwrap(await client.from("invitations").select().eq("workspace_id", workspaceId).order("created_at", { ascending: false })) || []
 }
 
 export async function listMyInvitations() {
   const client = requireClient()
-  return unwrap(await client.database.rpc("my_pending_workspace_invitations")) || []
+  return unwrap(await client.rpc("my_pending_workspace_invitations")) || []
 }
 
 export async function acceptInvitation(invitationId) {
   const client = requireClient()
-  return unwrap(await client.database.rpc("accept_workspace_invitation", { target_invitation: invitationId }))
+  return unwrap(await client.rpc("accept_workspace_invitation", { target_invitation: invitationId }))
 }
 
 export async function declineInvitation(invitationId) {
   const client = requireClient()
-  return unwrap(await client.database.rpc("decline_workspace_invitation", { target_invitation: invitationId }))
+  return unwrap(await client.rpc("decline_workspace_invitation", { target_invitation: invitationId }))
 }
 
 export async function updateMemberRole(memberId, role) {
   const client = requireClient()
-  return unwrap(await client.database.from("workspace_members").update({ role }).eq("id", memberId).select().single())
+  return unwrap(await client.from("workspace_members").update({ role }).eq("id", memberId).select().single())
 }
 
 export async function removeMember(memberId) {
   const client = requireClient()
-  return unwrap(await client.database.from("workspace_members").delete().eq("id", memberId))
+  return unwrap(await client.from("workspace_members").delete().eq("id", memberId))
 }
 
+// ---- realtime (Supabase Broadcast on a private "workspace:<id>" room) ----
 export async function subscribeToWorkspace(workspaceId, handlers = {}) {
-  const client = requireClient()
-  await client.realtime.connect()
-  const channel = `workspace:${workspaceId}`
-  const subscription = await client.realtime.subscribe(channel)
-  if (!subscription.ok) throw new Error(subscription.error?.message || "Unable to join workspace room")
-  handlers.onPresenceSnapshot?.(subscription.presence?.members || [])
-  const scoped = (callback, unwrapPayload = false) => (message) => {
-    if (message?.meta?.channel === channel || !message?.meta?.channel) callback(unwrapPayload ? (message?.payload || message?.data || message) : message)
+  requireClient()
+  const room = await getRoom(workspaceId)
+  const map = {
+    file_changed: handlers.onFileChange,
+    file_created: handlers.onFileCreated,
+    file_deleted: handlers.onFileDeleted,
+    cursor_changed: handlers.onCursorChange,
+    presence: handlers.onPresence,
+    file_locked: handlers.onFileLock,
+    file_unlocked: handlers.onFileUnlock,
+    workspace_members_changed: handlers.onMembershipChanged,
   }
-  const handleFileChange = scoped(handlers.onFileChange, true)
-  const handleFileCreated = scoped(handlers.onFileCreated, true)
-  const handleFileDeleted = scoped(handlers.onFileDeleted, true)
-  const handleCursorChange = scoped(handlers.onCursorChange, true)
-  const handlePresence = scoped(handlers.onPresence, true)
-  const handleJoin = scoped(handlers.onPresenceJoin)
-  const handleLeave = scoped(handlers.onPresenceLeave)
-  const handleFileLock = scoped(handlers.onFileLock, true)
-  const handleFileUnlock = scoped(handlers.onFileUnlock, true)
-  if (handlers.onFileChange) client.realtime.on("file_changed", handleFileChange)
-  if (handlers.onFileCreated) client.realtime.on("file_created", handleFileCreated)
-  if (handlers.onFileDeleted) client.realtime.on("file_deleted", handleFileDeleted)
-  if (handlers.onCursorChange) client.realtime.on("cursor_changed", handleCursorChange)
-  if (handlers.onPresence) client.realtime.on("presence", handlePresence)
-  if (handlers.onPresenceJoin) client.realtime.on("presence:join", handleJoin)
-  if (handlers.onPresenceLeave) client.realtime.on("presence:leave", handleLeave)
-  if (handlers.onFileLock) client.realtime.on("file_locked", handleFileLock)
-  if (handlers.onFileUnlock) client.realtime.on("file_unlocked", handleFileUnlock)
+  const attached = Object.entries(map).filter(([, callback]) => typeof callback === "function")
+  attached.forEach(([event, callback]) => room.on(event, callback))
+  handlers.onPresenceSnapshot?.([])
   return () => {
-    if (handlers.onFileChange) client.realtime.off("file_changed", handleFileChange)
-    if (handlers.onFileCreated) client.realtime.off("file_created", handleFileCreated)
-    if (handlers.onFileDeleted) client.realtime.off("file_deleted", handleFileDeleted)
-    if (handlers.onCursorChange) client.realtime.off("cursor_changed", handleCursorChange)
-    if (handlers.onPresence) client.realtime.off("presence", handlePresence)
-    if (handlers.onPresenceJoin) client.realtime.off("presence:join", handleJoin)
-    if (handlers.onPresenceLeave) client.realtime.off("presence:leave", handleLeave)
-    if (handlers.onFileLock) client.realtime.off("file_locked", handleFileLock)
-    if (handlers.onFileUnlock) client.realtime.off("file_unlocked", handleFileUnlock)
-    client.realtime.unsubscribe(channel)
+    attached.forEach(([event, callback]) => room.off(event, callback))
+    room.release()
   }
 }
 
-export async function publishFileChange(workspaceId, file) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "file_changed", file)
+async function publish(workspaceId, event, payload) {
+  const room = await getRoom(workspaceId)
+  try { await room.send(event, payload) } finally { room.release() }
 }
 
-export async function publishFileCreated(workspaceId, file) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "file_created", file)
-}
-
-export async function publishFileDeleted(workspaceId, fileId) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "file_deleted", { id: fileId })
-}
-
-export async function publishCursorChange(workspaceId, cursor) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "cursor_changed", cursor)
-}
-
-export async function publishFileLock(workspaceId, lock) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "file_locked", lock)
-}
-
-export async function publishFileUnlock(workspaceId, lock) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "file_unlocked", lock)
-}
-
-export async function publishPresence(workspaceId, user) {
-  const client = requireClient()
-  await client.realtime.publish(`workspace:${workspaceId}`, "presence", user)
-}
+export const publishFileChange = (workspaceId, file) => publish(workspaceId, "file_changed", file)
+export const publishFileCreated = (workspaceId, file) => publish(workspaceId, "file_created", file)
+export const publishFileDeleted = (workspaceId, fileId) => publish(workspaceId, "file_deleted", { id: fileId })
+export const publishCursorChange = (workspaceId, cursor) => publish(workspaceId, "cursor_changed", cursor)
+export const publishFileLock = (workspaceId, lock) => publish(workspaceId, "file_locked", lock)
+export const publishFileUnlock = (workspaceId, lock) => publish(workspaceId, "file_unlocked", lock)
+export const publishPresence = (workspaceId, user) => publish(workspaceId, "presence", user)

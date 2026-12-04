@@ -1,10 +1,11 @@
-import { insforge } from "./insforge"
+import { supabase } from "./insforge"
+import { getRoom } from "./realtime"
 
 export const MAX_MESSAGE_LENGTH = 2000
 
 function client() {
-  if (!insforge) throw new Error("InsForge is not configured.")
-  return insforge
+  if (!supabase) throw new Error("The backend is not configured.")
+  return supabase
 }
 
 function unwrap(result) {
@@ -21,7 +22,7 @@ function cleanBody(body) {
 
 // Returns messages oldest -> newest. Pass `before` (an ISO timestamp) to load older ones.
 export async function listMessages(workspaceId, { before = null, limit = 50 } = {}) {
-  const rows = unwrap(await client().database.rpc("list_workspace_messages", {
+  const rows = unwrap(await client().rpc("list_workspace_messages", {
     target_workspace: workspaceId,
     before_ts: before,
     page_size: limit,
@@ -30,39 +31,41 @@ export async function listMessages(workspaceId, { before = null, limit = 50 } = 
 }
 
 export async function sendMessage({ workspaceId, userId, body }) {
-  return unwrap(await client().database.from("messages")
+  return unwrap(await client().from("messages")
     .insert([{ workspace_id: workspaceId, user_id: userId, body: cleanBody(body) }])
     .select().single())
 }
 
 export async function editMessage(id, body) {
-  return unwrap(await client().database.from("messages")
+  return unwrap(await client().from("messages")
     .update({ body: cleanBody(body) }).eq("id", id).select().single())
 }
 
 export async function deleteMessage(id) {
-  return unwrap(await client().database.from("messages").delete().eq("id", id))
+  return unwrap(await client().from("messages").delete().eq("id", id))
 }
 
-// Listens for chat events on the workspace channel. It does NOT join or leave the channel:
-// the live WorkspaceEditor already calls subscribeToWorkspace() for the whole time the
-// workspace is open, and that is what keeps the channel joined.
+// Listens for chat events on the workspace room. The database sends them when a message is
+// added, edited or deleted, so every member of the workspace receives them.
 export function onChatEvents(workspaceId, handlers = {}) {
-  const realtime = client().realtime
-  const channel = `workspace:${workspaceId}`
-  const wrap = (callback) => (message) => {
-    if (message?.meta?.channel && message.meta.channel !== channel) return
-    callback?.(message?.payload || message?.data || message)
-  }
-  const added = wrap(handlers.onMessage)
-  const updated = wrap(handlers.onUpdate)
-  const removed = wrap(handlers.onDelete)
-  realtime.on("chat_message", added)
-  realtime.on("chat_message_updated", updated)
-  realtime.on("chat_message_deleted", removed)
+  let disposed = false
+  let room = null
+  const added = (payload) => handlers.onMessage?.(payload)
+  const updated = (payload) => handlers.onUpdate?.(payload)
+  const removed = (payload) => handlers.onDelete?.(payload)
+  getRoom(workspaceId).then((joined) => {
+    if (disposed) { joined.release(); return }
+    room = joined
+    room.on("chat_message", added)
+    room.on("chat_message_updated", updated)
+    room.on("chat_message_deleted", removed)
+  }).catch(() => undefined)
   return () => {
-    realtime.off("chat_message", added)
-    realtime.off("chat_message_updated", updated)
-    realtime.off("chat_message_deleted", removed)
+    disposed = true
+    if (!room) return
+    room.off("chat_message", added)
+    room.off("chat_message_updated", updated)
+    room.off("chat_message_deleted", removed)
+    room.release()
   }
 }
