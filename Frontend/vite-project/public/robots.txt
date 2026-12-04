@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /*?view=
 
-Sitemap: https://mergespace.insforge.site/sitemap.xml
+Sitemap: https://mergespace-ub49.onrender.com/sitemap.xml
