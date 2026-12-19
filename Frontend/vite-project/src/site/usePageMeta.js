@@ -3,7 +3,7 @@ import { SITE } from "./siteConfig"
 
 // Titles, descriptions and indexing rules per view. Only public pages are indexable.
 const PAGES = {
-  landing: { title: "MergeSpace | Real-time collaborative code editor", description: SITE.description, index: true, path: "/" },
+  landing: { title: "MergeSpace | Collaborative code editor with chat and AI", description: SITE.description, index: true, path: "/" },
   login: { title: "Log in | MergeSpace", description: "Log in to your MergeSpace workspaces." },
   signup: { title: "Create your account | MergeSpace", description: "Create a free MergeSpace account and start coding together." },
   dashboard: { title: "Your workspaces | MergeSpace" },

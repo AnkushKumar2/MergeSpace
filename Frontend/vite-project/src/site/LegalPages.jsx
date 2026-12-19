@@ -46,7 +46,7 @@ export function PrivacyPage() {
     <h2>3. Who we share it with</h2>
     <ul>
       <li><strong>Other workspace members:</strong> people you invite can see your name, your edits and the files in that workspace.</li>
-      <li><strong>Service providers:</strong> InsForge provides our database, authentication and hosting. Google and GitHub are involved only if you choose to sign in with them. Google Fonts delivers the typefaces used on the site, which means your IP address is sent to Google when a page loads.</li>
+      <li><strong>Service providers:</strong> Supabase provides our database, authentication and realtime messaging, and Render hosts the website. Groq provides the AI model behind the AI assistant (see section 5b). Google and GitHub are involved only if you choose to sign in with them. Google Fonts delivers the typefaces used on the site, which means your IP address is sent to Google when a page loads.</li>
       <li><strong>Analytics:</strong> if analytics is enabled and you accept it, anonymous usage statistics go to our analytics provider.</li>
       <li><strong>Legal reasons:</strong> if the law requires it or to protect our users and service.</li>
     </ul>
@@ -59,6 +59,9 @@ export function PrivacyPage() {
 
     <h2>5a. Support messages</h2>
     <p>If you contact support from inside MergeSpace, the name, email address and message you type are sent to our support inbox by an email-forwarding service (FormSubmit) so that we can reply. We use them only to answer you.</p>
+
+    <h2>5b. AI assistant</h2>
+    <p>When you use the AI assistant, we send your question, the recent conversation and the contents of the file you have open (plus any text you selected) to our AI provider, Groq, so it can write an answer. Nothing is sent unless you ask. Please do not include passwords, secret keys or other sensitive personal data in code you send to the assistant. AI answers can be wrong, so review them before you rely on them.</p>
 
     <h2>6. Security</h2>
     <p>Traffic is encrypted with HTTPS and workspace access is limited to the members of each workspace. No online service is perfectly secure, so please use a strong, unique password.</p>
@@ -97,7 +100,7 @@ export function TermsPage() {
     <p>Do not use MergeSpace to break the law, store or distribute malware, harass others, infringe someone’s rights, try to access workspaces you were not invited to, probe or disrupt the service, run automated sign-ups, or overload our systems.</p>
 
     <h2>6. Third-party services</h2>
-    <p>MergeSpace relies on third-party services such as InsForge, and optional sign-in with Google or GitHub. Their own terms and privacy policies apply to your use of them.</p>
+    <p>MergeSpace relies on third-party services such as Supabase, Render, Groq (for the AI assistant), and optional sign-in with Google or GitHub. Their own terms and privacy policies apply to your use of them.</p>
 
     <h2>7. Availability</h2>
     <p>We work to keep MergeSpace running but do not promise uninterrupted or error-free service. Please keep your own copy of anything important.</p>

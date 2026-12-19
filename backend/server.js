@@ -1,5 +1,6 @@
 import express from "express"
 import compression from "compression"
+import { aiRouter } from "./ai.js"
 import { createServer } from "http"
 import { Server } from "socket.io"
 import { YSocketIO } from "y-socket.io/dist/server"
@@ -31,6 +32,8 @@ app.use((req, res, next) => {
 })
 
 // gzip/brotli-style compression for HTML, CSS, JS and JSON (the JS bundle is ~2.9 MB raw).
+// AI assistant (mounted before compression so answers stream word by word)
+app.use("/api/ai", aiRouter)
 app.use(compression())
 
 if (fs.existsSync(publicDir)) {
