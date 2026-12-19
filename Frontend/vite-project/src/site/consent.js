@@ -31,7 +31,7 @@ export function useConsent() {
 }
 
 // ---- Analytics (off unless you set one of these in your .env) ----
-//   VITE_PLAUSIBLE_DOMAIN=mergespace.insforge.site
+//   VITE_PLAUSIBLE_DOMAIN=mergespace-ub49.onrender.com
 //   VITE_GA_ID=G-XXXXXXXXXX
 let loaded = false
 export function loadAnalytics() {

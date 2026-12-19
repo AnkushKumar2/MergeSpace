@@ -17,15 +17,15 @@ function Feature({ title, text, index, soon = false }) {
 }
 
 function CodeUniverse() {
-  return <div className="code-universe" aria-hidden="true"><div className="universe-glow" /><div className="code-card card-back"><span className="window-dots">● ● ●</span><code><b>const</b> future = <em>await</em> build();<br />future.<strong>share</strong>(team);</code></div><div className="code-card card-front"><div className="code-card-top"><span className="window-dots">● ● ●</span><span>index.html</span><span>•••</span></div><code><i>01</i> <b>&lt;section</b> <em>class</em>=<u>"future"</u><b>&gt;</b><br /><i>02</i> &nbsp; <b>&lt;h1&gt;</b><span>Make it real.</span><b>&lt;/h1&gt;</b><br /><i>03</i> &nbsp; <b>&lt;p&gt;</b><span className="accent">Together.</span><b>&lt;/p&gt;</b><br /><i>04</i> <b>&lt;/section&gt;</b><br /><i>05</i> <span className="cursor-line">|</span></code><div className="cursor-label">Jordan <span /></div></div><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-tag tag-one">● 2 editors</div><div className="floating-tag tag-two">⌁ Live preview</div></div>
+  return <div className="code-universe" aria-hidden="true"><div className="universe-glow" /><div className="code-card card-back"><span className="window-dots">● ● ●</span><code><b>const</b> future = <em>await</em> build();<br />future.<strong>share</strong>(team);</code></div><div className="code-card card-front"><div className="code-card-top"><span className="window-dots">● ● ●</span><span>index.html</span><span>•••</span></div><code><i>01</i> <b>&lt;section</b> <em>class</em>=<u>"future"</u><b>&gt;</b><br /><i>02</i> &nbsp; <b>&lt;h1&gt;</b><span>Make it real.</span><b>&lt;/h1&gt;</b><br /><i>03</i> &nbsp; <b>&lt;p&gt;</b><span className="accent">Together.</span><b>&lt;/p&gt;</b><br /><i>04</i> <b>&lt;/section&gt;</b><br /><i>05</i> <span className="cursor-line">|</span></code><div className="cursor-label">Jordan <span /></div></div><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-tag tag-one">● 2 editors live</div><div className="floating-tag tag-two">✦ AI code review</div></div>
 }
 
-const MARQUEE = ["Pair programming", "Live code reviews", "Technical interviews", "Teaching & mentoring", "Hackathons", "Debugging together", "Live preview", "Instant invites"]
+const MARQUEE = ["Real-time coding", "Live team chat", "AI code review", "Pair programming", "AI coding help", "Technical interviews", "Teaching & mentoring", "Hackathons", "Debugging together", "Live preview"]
 
 const STEPS = [
   { n: "01", title: "Open a workspace", text: "Start a fresh shared editor in seconds, ready for your files and your people." },
   { n: "02", title: "Invite your team", text: "Send an invitation to the people you trust. They can accept or decline directly from their account." },
-  { n: "03", title: "Build together", text: "Type, review, preview, and see who is actively editing in the same live space." }
+  { n: "03", title: "Build together", text: "Code together, chat as you go, and ask the AI to review your work or help when you are stuck." }
 ]
 
 function StoryVisual({ active }) {
@@ -90,11 +90,11 @@ export default function AnimatedLanding({ onEnter, onLogin, configured, signedIn
 
     <section className="landing-content" id="top">
       <div className="landing-copy">
-        <p className="kicker hero-rise" style={{ "--h": 0 }}>THE COLLABORATIVE CODE EDITOR</p>
+        <p className="kicker hero-rise" style={{ "--h": 0 }}>CODE · CHAT · AI, IN REAL TIME</p>
         <h1 className="hero-title"><span className="hero-line"><span style={{ "--h": 1 }}>Make it real.</span></span><br /><span className="hero-line"><i style={{ "--h": 2 }}>Together.</i></span></h1>
-        <p className="landing-lede hero-rise" style={{ "--h": 3 }}>A shared space for pair programming, live reviews, interviews, and the ideas your team ships next.</p>
+        <p className="landing-lede hero-rise" style={{ "--h": 3 }}>Code together in real time, talk it through in the built-in chat, and let an AI assistant review your code and help when you get stuck.</p>
         <div className="hero-actions hero-rise" style={{ "--h": 4 }}><button className="primary-button magnetic" onClick={onEnter} {...magneticProps}>{signedIn ? "Open dashboard ↗" : "Create your workspace ↗"}</button><button className="landing-secondary" onClick={() => jump("how-it-works")}>See how it works</button></div>
-        <p className="fine-print hero-rise" style={{ "--h": 5 }}>{configured ? "No installs · live editing · join from any browser" : "Add InsForge env vars to connect your backend"}</p>
+        <p className="fine-print hero-rise" style={{ "--h": 5 }}>{configured ? "No installs · live editing · team chat · AI code help" : "Add your Supabase env vars to connect the backend"}</p>
       </div>
       <CodeUniverse />
       <button className="scroll-hint" onClick={() => jump("marquee")} aria-label="Scroll to content"><span /></button>
@@ -106,21 +106,21 @@ export default function AnimatedLanding({ onEnter, onLogin, configured, signedIn
 
     <section className="landing-section stats-section">
       <div className="stats-grid">
-        {[{ to: 0, label: "installs needed", suffix: "" }, { to: 3, label: "languages with live preview", suffix: "" }, { to: 2, label: "roles: owner & editor", suffix: "" }, { to: 100, label: "in your browser", suffix: "%" }].map((stat, index) => <div className="stat" key={stat.label} data-reveal="up" style={{ "--d": `${index * 90}ms` }}><strong><CountUp to={stat.to} suffix={stat.suffix} /></strong><span>{stat.label}</span></div>)}
+        {[{ to: 0, label: "installs needed", suffix: "" }, { to: 3, label: "languages with live preview", suffix: "" }, { to: 1, label: "AI assistant in every workspace", suffix: "" }, { to: 100, label: "in your browser", suffix: "%" }].map((stat, index) => <div className="stat" key={stat.label} data-reveal="up" style={{ "--d": `${index * 90}ms` }}><strong><CountUp to={stat.to} suffix={stat.suffix} /></strong><span>{stat.label}</span></div>)}
       </div>
     </section>
 
     <section className="landing-section" id="features">
       <p className="kicker" data-reveal="up">EVERYTHING IN ONE SPACE</p>
       <h2 data-reveal="words"><Words text="Built for the way developers actually work together." /></h2>
-      <p className="section-lede" data-reveal="up" style={{ "--d": "200ms" }}>From a quick fix to a full technical interview, MergeSpace brings the tools your team needs into one focused room.</p>
+      <p className="section-lede" data-reveal="up" style={{ "--d": "200ms" }}>Live editing, team chat and an AI code reviewer, together in one focused room.</p>
       <div className="feature-grid">
-        <Feature index={0} title="Live multi-cursor editing" text="See each teammate’s cursor, selection, and edits as they happen—without merge conflicts." />
-        <Feature index={1} title="Live preview" text="Work on HTML, CSS, and JavaScript together, then review the result without leaving the room." />
-        <Feature index={2} title="Workspace permissions" text="Owners manage people and roles. Editors can focus on the work, with the right access every time." />
-        <Feature index={3} title="One shared context" text="Keep files, collaborators, and decisions together so every session starts where the last one ended." />
-        <Feature index={4} title="Chat in the room" text="Talk through a change without leaving the editor. Every workspace has its own conversation." />
-        <Feature index={5} title="Names on every cursor" text="Always know who is typing where: each collaborator’s cursor carries their name and colour." />
+        <Feature index={0} title="Real-time coding" text="Edit the same files together. Every teammate’s cursor carries their name and colour, and changes sync instantly without merge conflicts." />
+        <Feature index={1} title="Chat in the room" text="Talk through a change without leaving the editor. Every workspace has its own chat with history and the sender’s name on every message." />
+        <Feature index={2} title="AI code review" text="Ask the built-in assistant to review the file you have open, spot bugs, and suggest cleaner, safer code." />
+        <Feature index={3} title="AI help while you code" text="Stuck? Ask a question in plain words and insert the suggested code into the editor with one click." />
+        <Feature index={4} title="Live preview" text="Work on HTML, CSS, and JavaScript together, then review the result without leaving the room." />
+        <Feature index={5} title="Workspace permissions" text="Owners manage people and roles. Editors can focus on the work, with the right access every time." />
       </div>
     </section>
 
@@ -134,9 +134,9 @@ export default function AnimatedLanding({ onEnter, onLogin, configured, signedIn
       <p className="kicker" data-reveal="up">ONE WORKSPACE, MANY JOBS</p>
       <h2 data-reveal="words"><Words text="Wherever code needs more than one person." /></h2>
       <div className="feature-grid usecase-grid">
-        <Feature index={0} title="Pair programming" text="Work through a problem together while both contributors remain in the same source of truth." />
+        <Feature index={0} title="Pair programming" text="Work through a problem together, chat as you go, and keep an AI assistant a click away." />
         <Feature index={1} soon title="Technical interviews" text="Give candidates a focused editor and watch their thinking unfold in real time." />
-        <Feature index={2} title="Code reviews" text="Trace a change together, annotate the intent, and move from feedback to a better implementation." />
+        <Feature index={2} title="Code reviews" text="Trace a change together, ask the AI to review it, and move from feedback to a better implementation." />
         <Feature index={3} soon title="Teaching & mentoring" text="Walk a class through a solution, then let a learner take the keyboard when they are ready." />
       </div>
     </section>
@@ -146,15 +146,17 @@ export default function AnimatedLanding({ onEnter, onLogin, configured, signedIn
         <div className="faq-intro">
           <p className="kicker" data-reveal="up">GOOD TO KNOW</p>
           <h2 data-reveal="words"><Words text="Frequently asked questions" /></h2>
-          <p className="section-lede" data-reveal="up" style={{ "--d": "200ms" }}>Quick answers about editing together, roles, and getting started.</p>
+          <p className="section-lede" data-reveal="up" style={{ "--d": "200ms" }}>Quick answers about editing together, chat, AI help, and getting started.</p>
           <div className="faq-help" data-reveal="up" style={{ "--d": "300ms" }}><strong>Still have a question?</strong><p>We’re happy to help you get set up.</p><a href="mailto:ankushgupta97412@gmail.com">Contact us ↗</a></div>
         </div>
         <div className="faq-list">
           <Faq index={0} defaultOpen question="Can more than one person edit a file at once?" answer="Yes. Active workspace members can edit together and see live changes, cursors, and the people currently in the room." />
           <Faq index={1} question="Who can manage members and invitations?" answer="Only workspace owners can invite, remove, or change another member’s role. Editors have file-editing access only." />
-          <Faq index={2} question="Do I need to install anything?" answer="No. MergeSpace runs in the browser and keeps your workspace available on desktop, tablet, and mobile." />
-          <Faq index={3} question="Which languages can I work in?" answer="Workspaces support HTML, CSS, and JavaScript files, with a live preview that updates as anyone types." />
-          <Faq index={4} question="How do I invite a teammate?" answer="Open your workspace settings and invite them by email. They accept or decline from their own account, and an owner can change their role at any time." />
+          <Faq index={2} question="Does MergeSpace have an AI assistant?" answer="Yes. Open the AI button in any workspace to ask about your code, get a review of the open file, find bugs, and insert suggested code into the editor. AI can make mistakes, so review its suggestions before using them. When you ask, your question and the open file are sent to an AI provider to produce the answer." />
+          <Faq index={3} question="Can we chat while we code?" answer="Yes. Every workspace has its own chat next to the editor, with message history, so you can talk through changes without switching apps." />
+          <Faq index={4} question="Do I need to install anything?" answer="No. MergeSpace runs in the browser and keeps your workspace available on desktop, tablet, and mobile." />
+          <Faq index={5} question="Which languages can I work in?" answer="Workspaces support HTML, CSS, and JavaScript files, with a live preview that updates as anyone types." />
+          <Faq index={6} question="How do I invite a teammate?" answer="Open your workspace settings and invite them by email. They accept or decline from their own account, and an owner can change their role at any time." />
         </div>
       </div>
     </section>
@@ -162,10 +164,10 @@ export default function AnimatedLanding({ onEnter, onLogin, configured, signedIn
     <section className="landing-cta">
       <p className="kicker" data-reveal="up">PRESS SHARE. START CODING.</p>
       <h2 data-reveal="words"><Words text="Your next workspace is one click away." /></h2>
-      <p data-reveal="up" style={{ "--d": "250ms" }}>Open a live editor, invite your team, and start collaborating in seconds.</p>
+      <p data-reveal="up" style={{ "--d": "250ms" }}>Open a live editor, invite your team, chat as you code, and let the AI help review your work.</p>
       <button className="primary-button magnetic" data-reveal="up" style={{ "--d": "350ms" }} onClick={onEnter} {...magneticProps}>{signedIn ? "Open dashboard ↗" : "Start building free ↗"}</button>
     </section>
 
-    <footer className="landing-footer"><div><button className="brand light"><span className="brand-mark">M</span>MergeSpace</button><p>The shared workspace for pair programming, reviews, interviews, and teams that build together.</p></div><div><strong>Product</strong><button onClick={() => jump("features")}>Features</button><button onClick={() => jump("how-it-works")}>How it works</button></div><div><strong>Company</strong><a href="mailto:ankushgupta97412@gmail.com">Contact</a><a href="mailto:ankushgupta97412@gmail.com">Support</a></div><div><strong>Legal</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><button onClick={reopenCookieSettings}>Cookie settings</button></div><small>© {new Date().getFullYear()} MergeSpace. All rights reserved.</small></footer>
+    <footer className="landing-footer"><div><button className="brand light"><span className="brand-mark">M</span>MergeSpace</button><p>Real-time coding, team chat and an AI assistant for pair programming, reviews, interviews, and teams that build together.</p></div><div><strong>Product</strong><button onClick={() => jump("features")}>Features</button><button onClick={() => jump("how-it-works")}>How it works</button></div><div><strong>Company</strong><a href="mailto:ankushgupta97412@gmail.com">Contact</a><a href="mailto:ankushgupta97412@gmail.com">Support</a></div><div><strong>Legal</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><button onClick={reopenCookieSettings}>Cookie settings</button></div><small>© {new Date().getFullYear()} MergeSpace. All rights reserved.</small></footer>
   </main>
 }
