@@ -14,7 +14,7 @@ for (const file of [path.join(here, ".env.local"), path.join(here, "..", ".env.l
 // streams the answer back as plain text.
 
 const GROQ_URL = process.env.GROQ_API_URL || "https://api.groq.com/openai/v1/chat/completions"
-const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile"
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b"
 
 const LIMITS = {
   perMinute: Number(process.env.AI_RATE_PER_MINUTE) || 12,
@@ -23,7 +23,7 @@ const LIMITS = {
   messageChars: 4000,
   codeChars: 12000,
   selectionChars: 4000,
-  maxTokens: 1200,
+  maxTokens: 2500, // gpt-oss "thinks" first, and thinking tokens count toward this limit
 }
 
 const SYSTEM_PROMPT = `You are the MergeSpace coding assistant, built into a collaborative editor where people write HTML, CSS and JavaScript together.
@@ -106,7 +106,11 @@ aiRouter.post("/chat", async (req, res) => {
     const upstream = await fetch(GROQ_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: MODEL, messages, stream: true, temperature: 0.3, max_tokens: LIMITS.maxTokens }),
+      body: JSON.stringify({
+        model: MODEL, messages, stream: true, temperature: 0.3, max_tokens: LIMITS.maxTokens,
+        // gpt-oss models can reason before answering; "low" keeps replies fast and cheap.
+        ...(MODEL.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+      }),
       signal: controller.signal,
     })
     if (!upstream.ok || !upstream.body) {
